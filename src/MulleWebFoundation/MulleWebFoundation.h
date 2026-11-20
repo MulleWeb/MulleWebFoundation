@@ -36,10 +36,8 @@
 #import <MulleFoundation/MulleFoundation.h>
 
 #import <MulleBase64/MulleBase64.h>
-#import <MulleCurl/MulleCurl.h>
 #import <MulleObjCExpatFoundation/MulleObjCExpatFoundation.h>
 #import <MulleObjCHTTPFoundation/MulleObjCHTTPFoundation.h>
 #import <MulleObjCInetFoundation/MulleObjCInetFoundation.h>
 #import <MulleObjCJSMNFoundation/MulleObjCJSMNFoundation.h>
-#import <MulleWebClient/MulleWebClient.h>
 #import <MulleZlib/MulleZlib.h>

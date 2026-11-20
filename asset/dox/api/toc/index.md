@@ -3,13 +3,11 @@
 
 ## 1. Introduction & Purpose
 
-- **MulleWebFoundation** is an *amalgamation* library: the sources of eight
+- **MulleWebFoundation** is an *amalgamation* library: the sources of six
   Web-oriented Objective-C projects are copied (`clibmode=copy`) into `src/`
   and built as a single linkable library on top of the Foundation. One public
   include (`<MulleWebFoundation/MulleWebFoundation.h>`), one link target.
 - It aggregates:
-  - `MulleCurl` — synchronous libcurl-based HTTP/HTTPS client engine.
-  - `MulleWebClient` — high-level `MulleCurl` categories (URL/JSON convenience).
   - `MulleObjCInetFoundation` — `NSURL`, `NSHost`, URL character sets,
     percent-escape helpers, `NSData (NSURL)`.
   - `MulleObjCHTTPFoundation` — HTTP header constants/parser, HTML
@@ -19,9 +17,12 @@
     list reader/writer.
   - `MulleBase64` — RFC 4648 Base64 C codec and `NSData (Base64)` category.
   - `MulleZlib` — zlib DEFLATE compression via `NSData (MulleZlib)`.
-- It solves the problem of pulling, building and linking eight small libraries
+- It solves the problem of pulling, building and linking six small libraries
   for a web client/server: one include, one link, faster builds. It is the
-  basis for `MulleWebClient`, `MulleWebServer` and is part of the Foundation.
+  basis for `MulleCurl`, `MulleWebClient` and `MulleWebServer`, which build on
+  top of it and are *not* part of this amalgamation. In particular it does not
+  pull in libcurl or OpenSSL, so it stays light for consumers that only need
+  `NSURL` and friends.
 - **Not a reimplementation.** Each constituent remains the canonical upstream
   project; this repository gathers versioned snapshots. Fixes are made upstream
   and brought in by the next amalgamation.
@@ -31,7 +32,6 @@
 - **Per-constituent deep dives** live next to the sources and contain the full
   symbol-by-symbol reference (installed to
   `share/<Name>/dox/api/toc/index.md`):
-  `src/MulleCurl/index.md`, `src/MulleWebClient/index.md`,
   `src/MulleObjCInetFoundation/index.md`, `src/MulleObjCHTTPFoundation/index.md`,
   `src/MulleObjCJSMNFoundation/index.md`,
   `src/MulleObjCExpatFoundation/index.md`, `src/MulleBase64/index.md`,
@@ -43,24 +43,20 @@
   `src/<Name>/` directory with its own umbrella header and generated
   `_<Name>-export.h`. There is one build target. The public umbrella
   `src/MulleWebFoundation/MulleWebFoundation.h` imports `MulleFoundation` and
-  all eight constituent umbrellas.
+  all six constituent umbrellas.
 - **Layering.** Lower layers are built first:
   `MulleBase64`, `MulleZlib`, `MulleObjCInetFoundation` (URL) and
   `MulleObjCJSMNFoundation` (JSON) are leaf libraries;
-  `MulleObjCHTTPFoundation` builds on the inet layer;
-  `MulleCurl` is the HTTP engine; `MulleWebClient` glues curl to the parsers.
+  `MulleObjCHTTPFoundation` builds on the inet layer.
   `MulleObjCExpatFoundation` is an independent XML/plist layer.
 - **Categories over subclasses.** Most constituents extend existing Foundation
   classes by category (`NSData (Base64)`, `NSData (MulleZlib)`,
-  `NSString (MulleHTMLEscaping)`, `NSDate (MulleHTTP)`, `MulleCurl (NSURL)`).
+  `NSString (MulleHTMLEscaping)`, `NSDate (MulleHTTP)`, `NSURL (File)`).
   Adding the library changes nothing until you call its selectors.
-- **Parser plug-in protocol.** `MulleCurl` streams response bytes into an object
-  conforming to `MulleCurlParser`; `MulleWebClient` supplies adapters that make
-  `MulleJSMNParser` and `MulleHTTPHeaderParser` conform, enabling
-  low-latency incremental parsing.
-- **String-based HTTP core.** `MulleCurl` deliberately takes `NSString` URLs
-  ("don't taint MulleCurl with NSURL"); `MulleWebClient` adds the `NSURL`
-  interface on top.
+- **HTTP client is separate.** The libcurl-based engine (`MulleCurl`) and the
+  `NSURL`/JSON convenience categories on it (`MulleWebClient`) are *not* part
+  of this amalgamation. This keeps libcurl and OpenSSL out of the dependency
+  graph of consumers that only need `NSURL` and the other Foundation helpers.
 - **mulle-objc coding conventions** (apply to all code written against this
   library): 3-space indent, Allman braces, aligned/columnar declarations,
   C89 variable rules, one variable per line, `return( expr);`, **no
@@ -87,15 +83,13 @@ in section 1.
 ```
 
 - The umbrella header defines only the version macro (0.31.0); it imports
-  `MulleFoundation` and the eight constituent umbrellas. There are no
+  `MulleFoundation` and the six constituent umbrellas. There are no
   `MulleWebFoundation_get_version_*` functions.
 - Per-constituent versions (`(major << 20) | (minor << 8) | patch`) are exposed
-  as macros. Only five constituents additionally provide inline
+  as macros. Only four constituents additionally provide inline
   `*_get_version_major/minor/patch()` functions and a `*_get_version()` defined
   in a `.m`; `MulleObjCInetFoundation`, `MulleObjCHTTPFoundation` and
   `MulleObjCExpatFoundation` define the macro only:
-  - `MULLE_CURL_VERSION` — 0.19.3 (`MulleCurl_get_version*`)
-  - `MULLE_WEB_CLIENT_VERSION` — 0.1.1 (`MulleWebClient_get_version*`)
   - `MULLE_OBJC_INET_FOUNDATION_VERSION` — 0.20.0 (macro only)
   - `MULLE_OBJC_HTTP_FOUNDATION_VERSION` — 0.20.0 (macro only)
   - `MULLE_OBJC_JSMN_FOUNDATION_VERSION` — 0.18.13 (`MulleObjCJSMNFoundation_get_version*`)
@@ -103,119 +97,7 @@ in section 1.
   - `MULLE_BASE64_VERSION` — 0.1.3 (`MulleBase64_get_version*`)
   - `MULLE_ZLIB_VERSION` — 0.15.17 (`MulleZlib_get_version*`)
 
-### 3.2. `MulleCurl` — HTTP/HTTPS client engine (`src/MulleCurl/MulleCurl.h`)
-
-```objc
-@interface MulleCurl : NSObject
-
-@property( assign) void        *connection;         // CURL *
-@property( assign) NSUInteger  validResponseCode;   // 0 : don't care, 200 = http OK (default)
-@property( retain) NSObject <MulleCurlParser>  *parser;
-@property( retain) NSObject <MulleCurlParser>  *headerParser;
-@property( assign) SEL   headerValueDescriptionMethod;
-@property( retain) id   userInfo;
-
-- (void) setRequestHeaders:(NSDictionary *) headers;
-- (void) setOptions:(NSDictionary *) options;
-- (void) setNoBodyOptions;
-- (void) setDesktopTimeoutOptions;
-- (void) setMobileTimeoutOptions;
-- (void) setConnectTimeout:(NSTimeInterval) interval;
-- (void) setLowSpeedTimeOut:(NSTimeInterval) interval
-           minBitsPerSecond:(NSUInteger) speedLimit;
-- (void) setDefaultOptions;
-- (void) setDebugOptions;
-- (void) reset;
-
-- (NSData *) dataWithContentsOfURLWithString:(NSString *) url;
-- (NSData *) dataWithContentsOfURLWithString:(NSString *) url
-                               byPostingData:(NSData *) data;
-- (id) parseContentsOfURLWithString:(NSString *) url;
-- (id) parseContentsOfURLWithString:(NSString *) url
-                      byPostingData:(NSData *) data;
-- (NSUInteger) lastResponseCode;
-@end
-
-@interface MulleCurl( ClassMethods)
-+ (void) setDefaultUserAgent:(NSString *) agent;
-+ (NSString *) defaultUserAgent;
-@end
-
-extern NSString   *MulleCurlErrorDomain; // = @"MulleCurlError";
-```
-
-- **Lifecycle:** no public construction methods; use `[MulleCurl object]` /
-  `[MulleCurl instance]`. `-init` calls `curl_easy_init()` and returns nil on
-  failure; `-finalize` calls `curl_easy_cleanup()`.
-- **Errors:** convenience/parse methods return nil; retrieve the error with
-  `MulleObjCExtractError()` or `+[NSError mulleExtract]`.
-- **Not thread-safe / not thread-local:** use one instance per thread.
-- `-reset` returns to curl standard options + `setDefaultOptions` (as if
-  `-init` ran again) and removes parser, headerParser and userInfo.
-
-#### `@protocol MulleCurlParser` (`src/MulleCurl/MulleCurlParser.h`)
-
-```objc
-@protocol MulleCurlParser
-
-- (BOOL) curl:(MulleCurl *) curl
-   parseBytes:(void *) bytes
-       length:(NSUInteger) length;
-
-- (id) parsedObjectWithCurl:(MulleCurl *) curl;
-
-@end
-```
-
-#### `@interface NSMutableData( MulleCurlParser) <MulleCurlParser>` (`src/MulleCurl/NSMutableData+MulleCurlParser.h`)
-
-`NSMutableData` natively conforms to `MulleCurlParser`: `parseBytes:length:`
-appends and returns `YES`; `parsedObjectWithCurl:` returns `self`. This is what
-makes `dataWithContentsOfURLWithString:` work, and makes an `NSMutableData`
-usable as a `headerParser`.
-
-### 3.3. `MulleWebClient` — high-level web client categories (`src/MulleWebClient/`)
-
-No classes of its own; categories on `MulleCurl`. All methods are synchronous
-and return nil on error (`[NSError mulleExtract]`).
-
-```objc
-// MulleCurl+NSURL.h
-@interface MulleCurl( NSURL)
-
-+ (NSData *) dataWithContentsOfURL:(NSURL *) url;
-+ (id) propertyListWithJSONContentsOfURL:(NSURL *) url;
-
-- (NSData *) dataWithContentsOfURL:(NSURL *) url;
-- (NSData *) dataWithContentsOfURL:(NSURL *) url
-                     byPostingData:(NSData *) data;
-- (id) parseContentsOfURL:(NSURL *) url;
-- (id) parseContentsOfURL:(NSURL *) url
-            byPostingData:(NSData *) data;
-@end
-
-// MulleCurl+JSON.h
-@interface MulleCurl( JSON)
-+ (id) JSONContentsOfURL:(NSURL *) url;
-+ (id) JSONContentsOfURLWithString:(NSString *) urlString;
-@end
-
-// parser adapters
-@interface MulleHTTPHeaderParser( MulleCurlParser) <MulleCurlParser>
-@end
-@interface MulleJSMNParser( MulleCurlParser) < MulleCurlParser>
-@end
-```
-
-- The `+` convenience methods use a shared instance and are not safe for
-  concurrent use; create a dedicated `MulleCurl` per thread/request.
-- POSTed data is sent "As Is"; set the `Content-Type` header yourself (the
-  `JSON` category sets `MulleHTTPContentTypeKey` to `@"application/json"`).
-- `+JSONContentsOfURL:` / `+JSONContentsOfURLWithString:` install a
-  `MulleJSMNParser` and return a parsed object (typically `NSDictionary` /
-  `NSArray`), or nil.
-
-### 3.4. `MulleObjCInetFoundation` — URL and host (`src/MulleObjCInetFoundation/`)
+### 3.2. `MulleObjCInetFoundation` — URL and host (`src/MulleObjCInetFoundation/`)
 
 ```objc
 // NSURL.h
@@ -354,7 +236,7 @@ char  *mulle_strnstr( char *s, size_t len, char *search);
 - `NSData (NSURL)`: `+dataWithContentsOfURL:options:error:`,
   `+dataWithContentsOfURL:`, `-initWithContentsOfURL:`, `-writeToURL:atomically:`.
 
-### 3.5. `MulleObjCHTTPFoundation` — HTTP/HTML helpers (`src/MulleObjCHTTPFoundation/`)
+### 3.3. `MulleObjCHTTPFoundation` — HTTP/HTML helpers (`src/MulleObjCHTTPFoundation/`)
 
 - `MulleHTTP.h`: `enum MulleHTTPRequestMethod` (`MulleHTTPOther = -1`,
   `MulleHTTPGet = 0`, `MulleHTTPPost = 1`, `MulleHTTPPut`, `MulleHTTPDelete`,
@@ -396,7 +278,7 @@ char  *mulle_strnstr( char *s, size_t len, char *search);
   `- (NSString *) mulleStringByRemovingListComponent:(NSString *) component separator:(NSString *) separator;`.
   A list is like `@"a,b,c"`; components are unique.
 
-### 3.6. `MulleObjCJSMNFoundation` — incremental JSON (`src/MulleObjCJSMNFoundation/`)
+### 3.4. `MulleObjCJSMNFoundation` — incremental JSON (`src/MulleObjCJSMNFoundation/`)
 
 ```objc
 @interface MulleJSMNParser : NSObject
@@ -433,7 +315,7 @@ char  *mulle_strnstr( char *s, size_t len, char *search);
   `MULLE_OBJC_JSMN_FOUNDATION_VERSION` is 0.18.13
   (`(0UL << 20) | (18 << 8) | 13`).
 
-### 3.7. `MulleObjCExpatFoundation` — XML and XML plists (`src/MulleObjCExpatFoundation/`)
+### 3.5. `MulleObjCExpatFoundation` — XML and XML plists (`src/MulleObjCExpatFoundation/`)
 
 ```objc
 @protocol MulleObjCXMLParserDelegate <NSObject>
@@ -496,7 +378,7 @@ char  *mulle_strnstr( char *s, size_t len, char *search);
 - `NSObject (MulleObjCPropertyListPrinting_XML)`: `-mullePrintXMLToStream:`,
   `-mulleXMLDescription`.
 
-### 3.8. `MulleBase64` — Base64 codec (`src/MulleBase64/`)
+### 3.6. `MulleBase64` — Base64 codec (`src/MulleBase64/`)
 
 ```c
 void     base64_encode( const unsigned char *_src,
@@ -531,7 +413,7 @@ size_t   base64_decoded_maximum_size( size_t dstLen);
   `base64EncodedDataWithMaxLineWidth:` with `size = 0` crams the output into
   one line.
 
-### 3.9. `MulleZlib` — DEFLATE compression (`src/MulleZlib/`)
+### 3.7. `MulleZlib` — DEFLATE compression (`src/MulleZlib/`)
 
 ```objc
 @interface NSData( MulleZlib)
@@ -547,11 +429,6 @@ size_t   base64_decoded_maximum_size( size_t dstLen);
 
 ## 4. Performance Characteristics
 
-- **`MulleCurl` / `MulleWebClient`:** synchronous and blocking
-  (`curl_easy_perform`); one request per instance at a time. O(n) in response
-  size. Reuse one instance for sequential requests to benefit from keep-alive;
-  no cross-instance pool. Streaming parsers keep memory near the current chunk
-  size; otherwise the whole body is buffered in an `NSMutableData`.
 - **`MulleJSMNParser`:** O(n) parse, O(m) memory in token count, incremental
   (can parse large documents with small fixed memory).
 - **`MulleObjCXMLParser`:** streaming expat parse, O(n) time and memory
@@ -565,42 +442,32 @@ size_t   base64_decoded_maximum_size( size_t dstLen);
 - **`MulleBase64` / `MulleZlib`:** O(n) single pass. The Base64 C layer does
   no allocation; the zlib layer uses a ~32 KB window. Base64 codecs are
   stateless/thread-safe; zlib methods allocate per call.
-- **Thread-safety summary:** all networking paths are not thread-safe (one
-  instance per thread). Base64 is thread-safe. `NSURL`/`NSDate`/`NSString`
+- **Thread-safety summary:** Base64 is thread-safe. `NSURL`/`NSDate`/`NSString`
   helpers are effectively stateless; `NSHost` uses internal locking (`NSLock`).
+  The HTTP client lives in `MulleCurl`/`MulleWebClient`, where networking paths
+  are not thread-safe (one instance per thread).
 
 ## 5. AI Usage Recommendations & Patterns
 
 - **Best Practices**
   - Import the umbrella `<MulleWebFoundation/MulleWebFoundation.h>` (or the
     specific constituent umbrella for tighter dependencies).
-  - Create objects with factory methods (`[MulleCurl object]`,
-    `[MulleJSMNParser object]`, `[NSURL URLWithString:]`) — never manual
+  - Create objects with factory methods (`[MulleJSMNParser object]`,
+    `[NSURL URLWithString:]`) — never manual
     `alloc`/`init`/`retain`/`release` in application code.
-  - Always set a timeout (`[curl setDesktopTimeoutOptions]` or
-    `[curl setMobileTimeoutOptions]`) so a dead server cannot hang the program.
+  - For HTTP(S) fetching, use the separate `MulleCurl` / `MulleWebClient`
+    projects; they are not part of this library.
   - Check nil returns and fetch the error via `MulleObjCExtractError()` /
     `+[NSError mulleExtract]`.
-  - Install a parser with `-setParser:` before `-parseContentsOfURL...`, and
-    call `-reset` on `MulleJSMNParser` between documents.
+  - Call `-reset` on `MulleJSMNParser` between documents.
   - Pre-size Base64 buffers with the sizing helpers; the C encoder does no
     bounds checking.
 - **Common Pitfalls**
-  - `parseContentsOfURLWithString:` raises `NSInternalInconsistencyException`
-    if no parser is set; an empty URL raises `NSInvalidArgumentException`.
-  - `setOptions:` raises `NSInvalidArgumentException` for unknown `CURLOPT_*`
-    names or unsupported option types — set those on `-connection` directly.
-  - POST bodies go out verbatim: set `Content-Type` yourself.
-  - Header keys in `setRequestHeaders:` must not contain `:`.
   - `NSURL` accessors return unescaped strings; provide already-escaped input
     to the low-level initializers or you may get nil.
   - Do not use `NSURL` for file I/O; use `NSFileManager`.
   - HTML escaping is "safe once" — do not re-escape an already-escaped string.
-  - The shared `+` convenience methods on `MulleCurl` are not concurrency-safe.
 - **Idiomatic Usage**
-  - Raw body: `-dataWithContentsOfURLWithString:` / `+dataWithContentsOfURL:`.
-  - Typed body: install `MulleJSMNParser` (JSON), `MulleHTTPHeaderParser`
-    (headers) or a custom `MulleCurlParser`, then `-parseContentsOfURL...`.
   - XML plists: go through `NSPropertyListSerialization` with
     `NSPropertyListXMLFormat`, not the parser class directly.
 
@@ -610,7 +477,7 @@ Coding style: 3-space indent, Allman braces, aligned/columnar declarations,
 one variable per line, `return( expr);`, no dot-syntax, and no
 `alloc`/`init`/`retain`/`release` outside `-init`/`-dealloc`.
 
-### Example 1: One-line JSON GET via MulleWebClient
+### Example 1: Parse a URL
 
 ```objc
 #import <MulleWebFoundation/MulleWebFoundation.h>
@@ -618,57 +485,23 @@ one variable per line, `return( expr);`, no dot-syntax, and no
 
 int   main( void)
 {
-   id        result;
-   NSError   *error;
+   NSURL     *url;
+   NSString  *host;
 
-   result = [MulleCurl JSONContentsOfURLWithString:@"https://api.github.com/users/mulle-nat/orgs"];
-   if( ! result)
+   url = [NSURL URLWithString:@"https://user:pass@host:8080/path?query#frag"];
+   if( ! url)
    {
-      error = [NSError mulleExtract];
-      fprintf( stderr, "Error: %s\n", [[error description] UTF8String]);
+      fprintf( stderr, "invalid URL\n");
       return( 1);
    }
 
-   printf( "%s\n", [[result description] UTF8String]);
+   host = [url host];
+   printf( "host: %s\n", [host UTF8String]);
    return( 0);
 }
 ```
 
-### Example 2: Dedicated client with incremental JSON parser
-
-```objc
-#import <MulleWebFoundation/MulleWebFoundation.h>
-#include <stdio.h>
-
-static NSString   *URL = @"https://api.github.com/users/mulle-nat/orgs";
-
-int   main( void)
-{
-   MulleCurl         *curl;
-   MulleJSMNParser   *parser;
-   id                plist;
-   NSError           *error;
-
-   curl   = [MulleCurl object];
-   parser = [MulleJSMNParser object];
-   [curl setParser:parser];
-   [curl setDesktopTimeoutOptions];
-   [curl setRequestHeaders:@{ @"Accept": @"application/vnd.github.v3+json" }];
-
-   plist = [curl parseContentsOfURLWithString:URL];
-   if( ! plist)
-   {
-      error = [NSError mulleExtract];
-      fprintf( stderr, "Error: %s\n", [[error description] UTF8String]);
-      return( 1);
-   }
-
-   printf( "%s\n", [[plist description] UTF8String]);
-   return( 0);
-}
-```
-
-### Example 3: Base64 and zlib round-trip
+### Example 2: Base64 and zlib round-trip
 
 ```objc
 #import <MulleWebFoundation/MulleWebFoundation.h>
@@ -693,7 +526,7 @@ int   main( void)
 }
 ```
 
-### Example 4: Parsing a URL and an XML property list
+### Example 3: Parsing an XML property list
 
 ```objc
 #import <MulleWebFoundation/MulleWebFoundation.h>
@@ -737,9 +570,6 @@ Direct `mulle-sde` dependencies (from `.mulle/etc/sourcetree/config`):
 - `MulleFoundation` — amalgamated Foundation classes used by every constituent
   (`NSString`, `NSData`, `NSDictionary`, `NSDate`, `NSError`, `NSURL`
   machinery, `NSPropertyListSerialization`, …).
-- `openssl` / `ssl` / `crypto` — TLS backend for HTTPS (system OpenSSL on
-  Linux, built from source 1.1.1w on Darwin).
-- `curl` — external libcurl (HTTP(S) easy interface), pinned to 8.17.0.
 - `expat` — XML parser used by `MulleObjCExpatFoundation`, pinned to R_2_7_1.
 - `zlib` (and Darwin system `z`) — compression backend for `MulleZlib`,
   pinned to v1.3.1.2.
@@ -749,6 +579,10 @@ Direct `mulle-sde` dependencies (from `.mulle/etc/sourcetree/config`):
 dependency contributed transitively by the Foundation; it is declared
 `no-header, no-import, no-link` and is **not** linked into the library.
 
-The eight constituent projects are *vendored sources of this amalgamation*,
+`curl` / `openssl` / `ssl` / `crypto` are **not** dependencies of this
+library. They belong to `MulleCurl` (and therefore `MulleWebClient`), which
+build on top of this amalgamation.
+
+The six constituent projects are *vendored sources of this amalgamation*,
 not separate link dependencies; their public API is compiled directly into
 `libMulleWebFoundation`.

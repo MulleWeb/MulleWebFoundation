@@ -14,10 +14,6 @@ set( SOURCES
 src/MulleBase64/MulleBase64.m
 src/MulleBase64/NSData+Base64.m
 src/MulleBase64/base64.c
-src/MulleCurl/MulleCurl+ClassMethods.m
-src/MulleCurl/MulleCurl+Private.m
-src/MulleCurl/MulleCurl.m
-src/MulleCurl/NSMutableData+MulleCurlParser.m
 src/MulleObjCExpatFoundation/MulleObjCExpatFoundation.m
 src/MulleObjCExpatFoundation/MulleObjCExpatParser.m
 src/MulleObjCExpatFoundation/MulleObjCPropertyListPrinting+XML.m
@@ -41,11 +37,6 @@ src/MulleObjCJSMNFoundation/MulleJSMNParser.m
 src/MulleObjCJSMNFoundation/MulleObjCJSMNFoundation.m
 src/MulleObjCJSMNFoundation/MulleObjCJSMNFoundation-shlib.m
 src/MulleObjCJSMNFoundation/NSPropertyListSerialization+JSMN.m
-src/MulleWebClient/MulleCurl+JSON.m
-src/MulleWebClient/MulleCurl+NSURL.m
-src/MulleWebClient/MulleHTTPHeaderParser+MulleCurlParser.m
-src/MulleWebClient/MulleJSMNParser+MulleCurlParser.m
-src/MulleWebClient/MulleWebClient.m
 src/MulleZlib/MulleZlib.m
 src/MulleZlib/NSData+MulleZlib.m
 )
@@ -55,12 +46,10 @@ src/MulleZlib/NSData+MulleZlib.m
 #
 set( STAGE2_SOURCES
 src/MulleBase64/MulleObjCDeps+MulleBase64.m
-src/MulleCurl/MulleObjCDeps+MulleCurl.m
 src/MulleObjCExpatFoundation/MulleObjCDeps+MulleObjCExpatFoundation.m
 src/MulleObjCHTTPFoundation/MulleObjCDeps+MulleObjCHTTPFoundation.m
 src/MulleObjCInetFoundation/MulleObjCDeps+MulleObjCInetFoundation.m
 src/MulleObjCJSMNFoundation/MulleObjCDeps+MulleObjCJSMNFoundation.m
-src/MulleWebClient/MulleObjCDeps+MulleWebClient.m
 src/MulleWebFoundation/MulleObjCDeps+MulleWebFoundation.m
 src/MulleZlib/MulleObjCDeps+MulleZlib.m
 )

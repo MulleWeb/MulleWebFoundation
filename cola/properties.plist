@@ -23,20 +23,6 @@
       },
       {
          domain="github";
-         name="openssl";
-         repo="openssl";
-         url="https://github.com/openssl/openssl";
-         user="openssl";
-      },
-      {
-         domain="generic";
-         name="curl";
-         repo="curl";
-         url="https://curl.haxx.se/curl/tree/";
-         user="";
-      },
-      {
-         domain="github";
          name="expat";
          repo="libexpat";
          url="https://github.com/libexpat/libexpat";
@@ -93,27 +79,11 @@
          user="MulleWeb";
       },
       {
-         description="🥌 HTTP client library for mulle-objc";
-         domain="clib";
-         name="src/MulleCurl";
-         repo="MulleCurl@*";
-         url="https://github.com/MulleWeb/MulleCurl@*";
-         user="MulleWeb";
-      },
-      {
          description="🐘 Zlib compression for mulle-objc";
          domain="clib";
          name="src/MulleZlib";
          repo="MulleZlib@*";
          url="https://github.com/MulleWeb/MulleZlib@*";
-         user="MulleWeb";
-      },
-      {
-         description="🕷  Web client library for mulle-objc";
-         domain="clib";
-         name="src/MulleWebClient";
-         repo="MulleWebClient@*";
-         url="https://github.com/MulleWeb/MulleWebClient@*";
          user="MulleWeb";
       }
    );

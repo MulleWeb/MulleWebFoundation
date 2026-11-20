@@ -5,19 +5,19 @@
 This is a collection of Webclient library written on top of the
 MulleFoundation.
 
-It is the basis for MulleWebClient, MulleWebServer and it is part of the
-Foundation.
+It provides the Foundation classes for URLs, HTTP, JSON, XML and
+compression. The HTTP client itself (MulleCurl) and the high-level
+client conveniences (MulleWebClient) are separate projects that build on
+top of it.
 
 | Consituents |
 |-------------|
 | MulleBase64 |
-| MulleCurl |
 | MulleObjCExpatFoundation |
 | MulleObjCHTTPFoundation |
 | MulleObjCInetFoundation |
 | MulleObjCInetOSFoundation |
 | MulleObjCJSMNFoundation |
-| MulleWebClient |
 | MulleZlib |
 
 
@@ -70,8 +70,6 @@ Install the requirements:
 | Requirements                                 | Description
 |----------------------------------------------|-----------------------
 | [MulleFoundation](https://github.com/MulleFoundation/MulleFoundation)             | 🧱 MulleFoundation amalgamates Foundations projects
-| [openssl](https://github.com/openssl/openssl)             | 
-| [curl](https://curl.haxx.se/curl/tree/)             | 
 | [expat](https://github.com/libexpat/libexpat)             | 
 | [zlib](https://github.com/madler/zlib)             | 
 

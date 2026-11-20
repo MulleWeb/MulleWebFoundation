@@ -12,12 +12,10 @@ endif()
 
 set( INCLUDE_DIRS
 src/MulleBase64
-src/MulleCurl
 src/MulleObjCExpatFoundation
 src/MulleObjCHTTPFoundation
 src/MulleObjCInetFoundation
 src/MulleObjCJSMNFoundation
-src/MulleWebClient
 src/MulleZlib
 src/MulleWebFoundation
 )
@@ -28,8 +26,6 @@ src/MulleWebFoundation
 set( PRIVATE_GENERATED_HEADERS
 src/MulleBase64/_MulleBase64-import-private.h
 src/MulleBase64/_MulleBase64-include-private.h
-src/MulleCurl/_MulleCurl-import-private.h
-src/MulleCurl/_MulleCurl-include-private.h
 src/MulleObjCExpatFoundation/_MulleObjCExpatFoundation-import-private.h
 src/MulleObjCExpatFoundation/_MulleObjCExpatFoundation-include-private.h
 src/MulleObjCHTTPFoundation/_MulleObjCHTTPFoundation-import-private.h
@@ -38,8 +34,6 @@ src/MulleObjCInetFoundation/_MulleObjCInetFoundation-import-private.h
 src/MulleObjCInetFoundation/_MulleObjCInetFoundation-include-private.h
 src/MulleObjCJSMNFoundation/_MulleObjCJSMNFoundation-import-private.h
 src/MulleObjCJSMNFoundation/_MulleObjCJSMNFoundation-include-private.h
-src/MulleWebClient/_MulleWebClient-import-private.h
-src/MulleWebClient/_MulleWebClient-include-private.h
 src/MulleZlib/_MulleZlib-import-private.h
 src/MulleZlib/_MulleZlib-include-private.h
 )
@@ -49,7 +43,6 @@ src/MulleZlib/_MulleZlib-include-private.h
 #
 set( PRIVATE_GENERIC_HEADERS
 src/MulleBase64/import-private.h
-src/MulleCurl/import-private.h
 src/MulleObjCExpatFoundation/import-private.h
 src/MulleObjCExpatFoundation/include-private.h
 src/MulleObjCHTTPFoundation/import-private.h
@@ -57,16 +50,8 @@ src/MulleObjCHTTPFoundation/include-private.h
 src/MulleObjCInetFoundation/import-private.h
 src/MulleObjCInetFoundation/include-private.h
 src/MulleObjCJSMNFoundation/import-private.h
-src/MulleWebClient/import-private.h
 src/MulleZlib/import-private.h
 src/MulleZlib/include-private.h
-)
-
-#
-# contents selected with patternfile ??-header--private-headers
-#
-set( PRIVATE_HEADERS
-src/MulleCurl/MulleCurl+Private.h
 )
 
 #
@@ -77,10 +62,6 @@ src/MulleBase64/_MulleBase64-export.h
 src/MulleBase64/_MulleBase64-import.h
 src/MulleBase64/_MulleBase64-include.h
 src/MulleBase64/_MulleBase64-provide.h
-src/MulleCurl/_MulleCurl-export.h
-src/MulleCurl/_MulleCurl-import.h
-src/MulleCurl/_MulleCurl-include.h
-src/MulleCurl/_MulleCurl-provide.h
 src/MulleObjCExpatFoundation/_MulleObjCExpatFoundation-export.h
 src/MulleObjCExpatFoundation/_MulleObjCExpatFoundation-import.h
 src/MulleObjCExpatFoundation/_MulleObjCExpatFoundation-include.h
@@ -97,10 +78,6 @@ src/MulleObjCJSMNFoundation/_MulleObjCJSMNFoundation-export.h
 src/MulleObjCJSMNFoundation/_MulleObjCJSMNFoundation-import.h
 src/MulleObjCJSMNFoundation/_MulleObjCJSMNFoundation-include.h
 src/MulleObjCJSMNFoundation/_MulleObjCJSMNFoundation-provide.h
-src/MulleWebClient/_MulleWebClient-export.h
-src/MulleWebClient/_MulleWebClient-import.h
-src/MulleWebClient/_MulleWebClient-include.h
-src/MulleWebClient/_MulleWebClient-provide.h
 src/MulleZlib/_MulleZlib-export.h
 src/MulleZlib/_MulleZlib-import.h
 src/MulleZlib/_MulleZlib-include.h
@@ -112,7 +89,6 @@ src/MulleZlib/_MulleZlib-provide.h
 #
 set( PUBLIC_GENERIC_HEADERS
 src/MulleBase64/import.h
-src/MulleCurl/import.h
 src/MulleObjCExpatFoundation/import.h
 src/MulleObjCExpatFoundation/include.h
 src/MulleObjCHTTPFoundation/import.h
@@ -120,7 +96,6 @@ src/MulleObjCHTTPFoundation/include.h
 src/MulleObjCInetFoundation/import.h
 src/MulleObjCInetFoundation/include.h
 src/MulleObjCJSMNFoundation/import.h
-src/MulleWebClient/import.h
 src/MulleZlib/import.h
 src/MulleZlib/include.h
 )
@@ -134,11 +109,6 @@ src/MulleBase64/_MulleBase64-versioncheck.h
 src/MulleBase64/MulleObjCDeps+MulleBase64.h
 src/MulleBase64/NSData+Base64.h
 src/MulleBase64/base64.h
-src/MulleCurl/MulleCurlParser.h
-src/MulleCurl/MulleCurl.h
-src/MulleCurl/_MulleCurl-versioncheck.h
-src/MulleCurl/MulleObjCDeps+MulleCurl.h
-src/MulleCurl/NSMutableData+MulleCurlParser.h
 src/MulleObjCExpatFoundation/MulleObjCDeps+MulleObjCExpatFoundation.h
 src/MulleObjCExpatFoundation/MulleObjCExpatFoundation.h
 src/MulleObjCExpatFoundation/_MulleObjCExpatFoundation-versioncheck.h
@@ -167,13 +137,6 @@ src/MulleObjCJSMNFoundation/MulleObjCDeps+MulleObjCJSMNFoundation.h
 src/MulleObjCJSMNFoundation/MulleObjCJSMNFoundation.h
 src/MulleObjCJSMNFoundation/_MulleObjCJSMNFoundation-versioncheck.h
 src/MulleObjCJSMNFoundation/jsmn.h
-src/MulleWebClient/MulleCurl+JSON.h
-src/MulleWebClient/MulleCurl+NSURL.h
-src/MulleWebClient/MulleHTTPHeaderParser+MulleCurlParser.h
-src/MulleWebClient/MulleJSMNParser+MulleCurlParser.h
-src/MulleWebClient/MulleObjCDeps+MulleWebClient.h
-src/MulleWebClient/MulleWebClient.h
-src/MulleWebClient/_MulleWebClient-versioncheck.h
 src/MulleWebFoundation/MulleObjCDeps+MulleWebFoundation.h
 src/MulleWebFoundation/MulleWebFoundation.h
 src/MulleZlib/MulleZlib.h
