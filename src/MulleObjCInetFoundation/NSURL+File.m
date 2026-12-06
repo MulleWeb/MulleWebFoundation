@@ -50,7 +50,8 @@ static struct MulleURLSchemeHandler   MulleURLFileSchemeHandler =
 {
    @selector( mulleInitFileURLWithArguments:),
    @selector( mulleGenericURLDescription),
-   @selector( mulleGenericResourceSpecifierDescription)
+   @selector( mulleGenericResourceSpecifierDescription),
+   @selector( mulleDataForFileURL)
 };
 
 
@@ -109,6 +110,12 @@ MULLE_OBJC_DEPENDS_ON_LIBRARY( MulleObjCValueFoundation);
 
    return( [self mulleInitWithEscapedURLPartsUTF8:&parts
                            allowedURICharacterSet:[NSURL mulleURLEscapedAllowedCharacterSet]]);
+}
+
+
+- (NSData *) mulleDataForFileURL
+{
+   return( [NSData dataWithContentsOfFile:[self path]]);
 }
 
 @end

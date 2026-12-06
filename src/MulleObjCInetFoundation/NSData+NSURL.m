@@ -50,19 +50,21 @@
 
 + (instancetype) dataWithContentsOfURL:(NSURL *) url
 {
-   if( [url isFileURL])
-   {
-      return( [self dataWithContentsOfFile:[url path]]);
-   }
-   return( nil);
+   return( [url mulleData]);
 }
 
 
 - (instancetype) initWithContentsOfURL:(NSURL *) url
 {
-   if( [url isFileURL])
-      return( [self initWithContentsOfFile:[url path]]);
-   return( nil);
+   NSData   *data;
+
+   data = [url mulleData];
+   if( ! data)
+   {
+      [self release];
+      return( nil);
+   }
+   return( [self initWithData:data]);
 }
 
 

@@ -39,6 +39,7 @@
 @class NSString;
 @class NSNumber;
 @class NSArray;
+@class NSData;
 
 
 struct MulleEscapedURLPartsUTF8
@@ -71,6 +72,7 @@ struct MulleURLSchemeHandler
    SEL   initURL;
    SEL   printURL;
    SEL   printResourceSpecifier;
+   SEL   openURL;                 // optional, returns NSData
 };
 
 
@@ -148,6 +150,10 @@ NSString   *NSURLFileScheme;
 
 - (NSString *) stringValue;   // transform into a string
 - (NSString *) description;   // URL with percent escapes (calls stringValue)
+
+// Dispatch to the registered scheme handler's openURL selector.
+// Returns nil if the scheme has no handler or no opener.
+- (NSData *) mulleData;
 
 
 - (NSURL *) URLByAppendingPathComponent:(NSString *) component;
@@ -232,4 +238,4 @@ NSString   *NSURLFileScheme;
 @end
 
 
-char  *mulle_strnstr( char *s, size_t len, char *search);
+//char  *mulle_strnstr( char *s, size_t len, char *search);

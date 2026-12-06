@@ -912,6 +912,24 @@ static char   *parse_url_scheme( char *s, size_t length)
 }
 
 
+- (NSData *) mulleData
+{
+   struct MulleURLSchemeHandler   *handler;
+   struct MulleURLSchemeHandler   space;
+   SEL                            open;
+
+   handler = lookupHandlerForScheme( _scheme, &space);
+   if( ! handler)
+      return( nil);
+
+   open = handler->openURL;
+   if( ! open)
+      return( nil);
+
+   return( [self performSelector:open]);
+}
+
+
 /*
  * For compatibility some methods operating on path
  */
