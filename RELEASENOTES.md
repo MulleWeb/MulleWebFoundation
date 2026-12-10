@@ -1,5 +1,8 @@
 ## 0.32.0
 
+
+
+
 feature: add NSURL -mulleData to fetch URL content via scheme handlers
 
 * new `- (NSData *) mulleData` on `NSURL` dispatches to the registered scheme handler's `openURL` selector and returns the fetched data, or nil when the scheme has no handler or no opener

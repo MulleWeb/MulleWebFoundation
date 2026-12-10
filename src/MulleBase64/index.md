@@ -202,6 +202,6 @@ int   main( void)
 
 Direct `mulle-sde` dependencies (from `.mulle/etc/sourcetree/config` and `clib.json`):
 
-- `MulleFoundationBase` — provides the `NSData`, `NSMutableData`, and `NSString` classes used by the Objective-C category.
+- `MulleFoundationBase` — provides the `NSData`, `NSMutableData`, and `NSString` classes used by the Objective-C category. The generated version check (`src/reflect/_MulleBase64-versioncheck.h`) requires `MULLE_FOUNDATION_BASE_VERSION_MIN` `0.31.0` and `MULLE_FOUNDATION_BASE_VERSION_MAX` `0.32.0` (i.e. `0.31.0 <= v < 0.32.0`).
 - `mulle-objc-list` — runtime object-conversion info for executables; declared `no-header, no-import, no-link`, so it is **not** linked into the library itself.
 - The ObjC runtime reachable through the `MulleFoundationBase` amalgamation.

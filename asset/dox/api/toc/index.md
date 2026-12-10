@@ -90,9 +90,9 @@ in section 1.
   `*_get_version_major/minor/patch()` functions and a `*_get_version()` defined
   in a `.m`; `MulleObjCInetFoundation`, `MulleObjCHTTPFoundation` and
   `MulleObjCExpatFoundation` define the macro only:
-  - `MULLE_OBJC_INET_FOUNDATION_VERSION` — 0.20.0 (macro only)
-  - `MULLE_OBJC_HTTP_FOUNDATION_VERSION` — 0.20.0 (macro only)
-  - `MULLE_OBJC_JSMN_FOUNDATION_VERSION` — 0.18.13 (`MulleObjCJSMNFoundation_get_version*`)
+  - `MULLE_OBJC_INET_FOUNDATION_VERSION` — 0.21.0 (macro only)
+  - `MULLE_OBJC_HTTP_FOUNDATION_VERSION` — 0.20.1 (macro only)
+  - `MULLE_OBJC_JSMN_FOUNDATION_VERSION` — 0.18.14 (`MulleObjCJSMNFoundation_get_version*`)
   - `MULLE_OBJC_EXPAT_FOUNDATION_VERSION` — 0.21.0 (macro only)
   - `MULLE_BASE64_VERSION` — 0.1.3 (`MulleBase64_get_version*`)
   - `MULLE_ZLIB_VERSION` — 0.15.17 (`MulleZlib_get_version*`)
@@ -319,9 +319,9 @@ NSString   *NSURLFileScheme;
   distinct JSON documents. UTF-8 only.
 - When parsing incrementally, do not split a token across calls: send
   `parseBytes:"[" length:1` then `parseBytes:"[]" length:2`.
-- Requires `MulleFoundation` version 0.30.0 up to 0.31.0; the current
-  `MULLE_OBJC_JSMN_FOUNDATION_VERSION` is 0.18.13
-  (`(0UL << 20) | (18 << 8) | 13`).
+- Requires `MulleFoundation` version 0.31.0 up to 0.32.0; the current
+  `MULLE_OBJC_JSMN_FOUNDATION_VERSION` is 0.18.14
+  (`(0UL << 20) | (18 << 8) | 14`).
 
 ### 3.5. `MulleObjCExpatFoundation` — XML and XML plists (`src/MulleObjCExpatFoundation/`)
 

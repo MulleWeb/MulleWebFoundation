@@ -27,7 +27,7 @@
 
 #### struct MulleURLSchemeHandler
 - Purpose: Register custom scheme behavior.
-- Key Fields: SEL initURL; SEL printURL; SEL printResourceSpecifier;
+- Key Fields: SEL initURL; SEL printURL; SEL printResourceSpecifier; SEL openURL (optional, returns NSData);
 - Use: pass handler plus scheme string to `+mulleRegisterHandler:forScheme:`.
 
 #### struct MulleURLSchemeInitArguments
@@ -67,6 +67,7 @@
   - -URLByAppendingPathComponent:(NSString *)component
 - Scheme handler support:
   - +mulleRegisterHandler:forScheme:
+  - -mulleData -> NSData * (dispatches to the registered handler's openURL selector; nil if the scheme has no handler or no opener)
   - Default helpers: -mulleGenericResourceSpecifierDescription, -mulleGenericURLDescription, -mulleIsAbsolutePath, -mulleEscapedResourceSpecifier
 - File URL support:
   - -fileSystemRepresentation -> char *
@@ -111,7 +112,7 @@
 - Use: pass the appropriate allowed character set into low-level init APIs that accept allowedURICharacterSet.
 
 ### 3.5. [NSData+NSURL.h]
-- Category `NSData( NSURL)` for reading/writing data via URLs.
+- Category `NSData( NSURL)` for reading/writing data via URLs. Reads are routed through `-mulleData`, so any scheme with a registered `openURL` handler is supported, not just `file:`.
 - Methods:
   - +dataWithContentsOfURL:options:error:
   - +dataWithContentsOfURL:

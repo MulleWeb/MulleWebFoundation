@@ -34,7 +34,7 @@
 //
 #import "import.h"
 
-#define MULLE_OBJC_INET_FOUNDATION_VERSION  ((0UL << 20) | (20 << 8) | 0)
+#define MULLE_OBJC_INET_FOUNDATION_VERSION  ((0UL << 20) | (21 << 8) | 0)
 
 #import "_MulleObjCInetFoundation-export.h"
 

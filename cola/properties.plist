@@ -8,14 +8,12 @@
       name="MulleWebFoundation";
       user="MulleWeb";
       repo="MulleWebFoundation";
-      version="0.32.0";
       homepage="https://github.com/MulleWeb/MulleWebFoundation";
       license="BSD-3-Clause";
    };
    dependencies =
    (
       {
-         description="🧱 MulleFoundation amalgamates Foundations projects";
          domain="github";
          name="MulleFoundation";
          repo="MulleFoundation";
@@ -40,7 +38,6 @@
    amalgamated =
    (
       {
-         description="💬 Decode and encode NSData with base64";
          domain="clib";
          name="src/MulleBase64";
          repo="MulleBase64@*";
@@ -48,7 +45,6 @@
          user="MulleWeb";
       },
       {
-         description="🎫 HTTP and HTML utility methods and classes for mulle-objc";
          domain="clib";
          name="src/MulleObjCHTTPFoundation";
          repo="MulleObjCHTTPFoundation@*";
@@ -56,7 +52,6 @@
          user="MulleWeb";
       },
       {
-         description="📠 Internet-related classes like NSHost and NSURL for mulle-objc";
          domain="clib";
          name="src/MulleObjCInetFoundation";
          repo="MulleObjCInetFoundation@*";
@@ -64,7 +59,6 @@
          user="MulleWeb";
       },
       {
-         description="👴🏼 XML parser based on MulleObjCStandardFoundation and libexpat";
          domain="clib";
          name="src/MulleObjCExpatFoundation";
          repo="MulleObjCExpatFoundation@*";
@@ -72,7 +66,6 @@
          user="MulleWeb";
       },
       {
-         description="🌼 JSON support for mulle-objc";
          domain="clib";
          name="src/MulleObjCJSMNFoundation";
          repo="MulleObjCJSMNFoundation@*";
@@ -80,7 +73,6 @@
          user="MulleWeb";
       },
       {
-         description="🐘 Zlib compression for mulle-objc";
          domain="clib";
          name="src/MulleZlib";
          repo="MulleZlib@*";
