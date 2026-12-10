@@ -79,10 +79,10 @@ in section 1.
 ```
 
 ```c
-#define MULLE_WEB_FOUNDATION_VERSION ((0UL << 20) | (31 << 8) | 0)
+#define MULLE_WEB_FOUNDATION_VERSION ((0UL << 20) | (32 << 8) | 0)
 ```
 
-- The umbrella header defines only the version macro (0.31.0); it imports
+- The umbrella header defines only the version macro (0.32.0); it imports
   `MulleFoundation` and the six constituent umbrellas. There are no
   `MulleWebFoundation_get_version_*` functions.
 - Per-constituent versions (`(major << 20) | (minor << 8) | patch`) are exposed
@@ -120,6 +120,7 @@ struct MulleURLSchemeHandler
    SEL   initURL;
    SEL   printURL;
    SEL   printResourceSpecifier;
+   SEL   openURL;                 // optional, returns NSData
 };
 
 struct MulleURLSchemeInitArguments
@@ -163,6 +164,10 @@ NSString   *NSURLFileScheme;
 
 - (NSString *) stringValue;   // transform into a string
 - (NSString *) description;   // URL with percent escapes (calls stringValue)
+
+// Dispatch to the registered scheme handler's openURL selector.
+// Returns nil if the scheme has no handler or no opener.
+- (NSData *) mulleData;
 
 - (NSURL *) URLByAppendingPathComponent:(NSString *) component;
 
@@ -209,8 +214,6 @@ NSString   *NSURLFileScheme;
 - (NSString *) lastPathComponent;
 - (NSString *) pathExtension;
 @end
-
-char  *mulle_strnstr( char *s, size_t len, char *search);
 ```
 
 - Accessors return **unescaped** `NSString`s; `-description`/`-stringValue`
@@ -218,6 +221,11 @@ char  *mulle_strnstr( char *s, size_t len, char *search);
   / `-initWithString:` initializers must already be percent escaped; malformed
   input yields nil. The Apple "base URL marriage" was not adopted: a new URL is
   created instead. Do not use `NSURL` for file access (use `NSFileManager`).
+- `-mulleData` dispatches to the registered scheme handler's optional `openURL`
+  selector (see `struct MulleURLSchemeHandler`) and returns nil if the scheme has
+  no handler or the handler defines no opener. `NSData (NSURL)`'s
+  `+dataWithContentsOfURL:` / `-initWithContentsOfURL:` load through `-mulleData`,
+  so they are no longer limited to `file:` URLs.
 - `NSHost` (`NSHost.h`) is a lazy host record: `@property(nonatomic,readonly,copy) NSArray *names;`
   `@property(nonatomic,readonly,copy) NSArray *addresses;`,
   `- (id) initWithNames:(NSString **) names count:(NSUInteger) count addresses:(NSString **) addresses count:(NSUInteger) nAddresses;`,

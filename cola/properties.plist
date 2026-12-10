@@ -8,6 +8,7 @@
       name="MulleWebFoundation";
       user="MulleWeb";
       repo="MulleWebFoundation";
+      version="0.32.0";
       homepage="https://github.com/MulleWeb/MulleWebFoundation";
       license="BSD-3-Clause";
    };
