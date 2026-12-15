@@ -69,7 +69,7 @@ Install the requirements:
 
 | Requirements                                 | Description
 |----------------------------------------------|-----------------------
-| [MulleFoundation](https://github.com/MulleFoundation/MulleFoundation)             | 
+| [MulleFoundation](https://github.com/MulleFoundation/MulleFoundation)             | 🧱 MulleFoundation amalgamates Foundations projects
 | [expat](https://github.com/libexpat/libexpat)             | 
 | [zlib](https://github.com/madler/zlib)             | 
 
