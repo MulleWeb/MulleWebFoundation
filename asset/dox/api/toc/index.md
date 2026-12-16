@@ -94,8 +94,8 @@ in section 1.
   - `MULLE_OBJC_HTTP_FOUNDATION_VERSION` — 0.20.1 (macro only)
   - `MULLE_OBJC_JSMN_FOUNDATION_VERSION` — 0.18.14 (`MulleObjCJSMNFoundation_get_version*`)
   - `MULLE_OBJC_EXPAT_FOUNDATION_VERSION` — 0.21.0 (macro only)
-  - `MULLE_BASE64_VERSION` — 0.1.3 (`MulleBase64_get_version*`)
-  - `MULLE_ZLIB_VERSION` — 0.15.17 (`MulleZlib_get_version*`)
+  - `MULLE_BASE64_VERSION` — 0.1.4 (`MulleBase64_get_version*`)
+  - `MULLE_ZLIB_VERSION` — 0.15.18 (`MulleZlib_get_version*`)
 
 ### 3.2. `MulleObjCInetFoundation` — URL and host (`src/MulleObjCInetFoundation/`)
 
