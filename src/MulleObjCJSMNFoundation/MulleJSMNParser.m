@@ -49,6 +49,9 @@
 #include <string.h>
 #include <unistd.h>
 
+#include <mulle-allocator/mulle-alloca.h>
+#include <mulle-utf/mulle-utf32.h>
+
 // strict parsing doesn't buy me a lot, we fix it later as the
 // parser is too simple
 //#define JSMN_STRICT
@@ -106,11 +109,182 @@ struct process_context
    id                     stringFactory;
    IMP                    newString;
 
+   BOOL                   stringValuesAsData;
+
    id                     numberFactory;
    IMP                    newLongLongNumber;
    IMP                    newUnsignedLongLongNumber;
    IMP                    newDoubleNumber;
 };
+
+
+
+// JSON escapes are not C escapes: \uXXXX is a UTF-16 code unit, a surrogate
+// pair combines into one code point, and there is no octal or \x form.
+static int   hexDigit( unsigned char c)
+{
+   if( c >= '0' && c <= '9')
+      return( c - '0');
+   if( c >= 'a' && c <= 'f')
+      return( c - 'a' + 10);
+   if( c >= 'A' && c <= 'F')
+      return( c - 'A' + 10);
+   return( -1);
+}
+
+
+// Returns the unescaped length, or (size_t) -1 if the escapes are invalid.
+// The output is never longer than the input.
+static size_t   unescapeJSONString( char *dst, char *src, size_t length,
+                                    BOOL allowNUL)
+{
+   char           *s;
+   char           *sentinel;
+   char           *d;
+   unsigned int    codepoint;
+   unsigned int    low;
+   int             c;
+   int             i;
+
+   s        = src;
+   sentinel = &src[ length];
+   d        = dst;
+
+   while( s < sentinel)
+   {
+      if( *s != '\\')
+      {
+         *d++ = *s++;
+         continue;
+      }
+
+      if( ++s >= sentinel)
+         return( (size_t) -1);
+
+      switch( *s++)
+      {
+      case '"'  : *d++ = '"';  break;
+      case '\\' : *d++ = '\\'; break;
+      case '/'  : *d++ = '/';  break;
+      case 'b'  : *d++ = '\b'; break;
+      case 'f'  : *d++ = '\f'; break;
+      case 'n'  : *d++ = '\n'; break;
+      case 'r'  : *d++ = '\r'; break;
+      case 't'  : *d++ = '\t'; break;
+
+      case 'u' :
+         if( sentinel - s < 4)
+            return( (size_t) -1);
+
+         codepoint = 0;
+         for( i = 0; i < 4; i++)
+         {
+            c = hexDigit( (unsigned char) s[ i]);
+            if( c < 0)
+               return( (size_t) -1);
+            codepoint = (codepoint << 4) | (unsigned int) c;
+         }
+         s += 4;
+
+         if( codepoint >= 0xD800 && codepoint <= 0xDBFF)
+         {
+            // a high surrogate is only valid in front of a low one
+            if( sentinel - s < 6 || s[ 0] != '\\' || s[ 1] != 'u')
+               return( (size_t) -1);
+
+            low = 0;
+            for( i = 0; i < 4; i++)
+            {
+               c = hexDigit( (unsigned char) s[ 2 + i]);
+               if( c < 0)
+                  return( (size_t) -1);
+               low = (low << 4) | (unsigned int) c;
+            }
+            if( low < 0xDC00 || low > 0xDFFF)
+               return( (size_t) -1);
+
+            codepoint = 0x10000 + ((codepoint - 0xD800) << 10) + (low - 0xDC00);
+            s += 6;
+         }
+         else
+            if( codepoint >= 0xDC00 && codepoint <= 0xDFFF)
+               return( (size_t) -1);
+
+         // NSString terminates at NUL internally, so \u0000 would silently
+         // truncate the rest of the string. Reject it in string mode; NSData
+         // mode can carry the byte as-is.
+         if( ! codepoint)
+         {
+            if( ! allowNUL)
+               return( (size_t) -1);
+            *d++ = '\0';
+            break;
+         }
+
+         d = mulle_utf32_as_utf8( (mulle_utf32_t) codepoint, d);
+         break;
+
+      default :
+         return( (size_t) -1);
+      }
+   }
+
+   return( (size_t) (d - dst));
+}
+
+
+static id   createString( struct process_context *p,
+                          char *characters,
+                          size_t length)
+{
+   mulle_metaabi_union_voidptr_return( struct { char *characters;
+                                                NSUInteger length; }) param;
+
+   param.p.characters = characters;
+   param.p.length     = (NSUInteger) length;
+
+   return( (id) (*p->newString)( p->stringFactory,
+                                 (mulle_objc_methodid_t) @selector( mulleInitWithUTF8Characters:length:),
+                                 &param));
+}
+
+
+static id   createData( char *characters,
+                        size_t length)
+{
+   // +1, because the map takes ownership without retaining
+   return( [[NSData alloc] initWithBytes:characters
+                                  length:(NSUInteger) length]);
+}
+
+
+// compares a raw (possibly escaped) key token with an unescaped UTF-8 string
+static BOOL   tokenStringEquals( char *bytes,
+                                 jsmntok_t *token,
+                                 char *string,
+                                 size_t length)
+{
+   char     *start;
+   size_t    tokenLength;
+   size_t    unescapedLength;
+   BOOL      equal;
+
+   start       = bytes + token->start;
+   tokenLength = (size_t) (token->end - token->start);
+
+   if( ! memchr( start, '\\', tokenLength))
+      return( tokenLength == length && ! memcmp( start, string, length));
+
+   equal = NO;
+   mulle_alloca_do( buffer, char, tokenLength + 1)
+   {
+      unescapedLength = unescapeJSONString( buffer, start, tokenLength, YES);
+      if( unescapedLength != (size_t) -1)
+         equal = unescapedLength == length
+                 && ! memcmp( buffer, string, length);
+   }
+   return( equal);
+}
 
 
 MULLE_C_NEVER_INLINE
@@ -218,19 +392,56 @@ static struct process_result  *process_tokens( struct process_context *p,
    case JSMN_STRING :
       len   = t->end - t->start;
       start = p->js + t->start;
-      s     = start;
+
+      if( p->stringValuesAsData)
       {
-         mulle_metaabi_union_voidptr_return( struct { char *characters;
-                                                       NSUInteger length; }) param;
+         id       data;
+         size_t   unescapedLength;
 
-         param.p.characters = s;
-         param.p.length     = len;
+         if( ! memchr( start, '\\', len))
+            return( process_result_simple( createData( start, len),
+                                           &p->space));
 
-         obj = (id) (*p->newString)( p->stringFactory,
-                                     (mulle_objc_methodid_t) @selector( mulleInitWithUTF8Characters:length:),
-                                     &param);
+         data = nil;
+         mulle_alloca_do( buffer, char, len + 1)
+         {
+            unescapedLength = unescapeJSONString( buffer, start, len, YES);
+            if( unescapedLength != (size_t) -1)
+               data = createData( buffer, unescapedLength);
+         }
+
+         if( ! data)
+         {
+            p->problem = t;
+            return( NULL);
+         }
+         return( process_result_simple( data, &p->space));
       }
-      return( process_result_simple( obj, &p->space));
+
+      // most strings have no escapes, hand the bytes straight to the factory
+      if( ! memchr( start, '\\', len))
+         return( process_result_simple( createString( p, start, len),
+                                        &p->space));
+
+      {
+         size_t   unescapedLength;
+         id       string;
+
+         string = nil;
+         mulle_alloca_do( buffer, char, len + 1)
+         {
+            unescapedLength = unescapeJSONString( buffer, start, len, NO);
+            if( unescapedLength != (size_t) -1)
+               string = createString( p, buffer, unescapedLength);
+         }
+
+         if( ! string)
+         {
+            p->problem = t;
+            return( NULL);
+         }
+         return( process_result_simple( string, &p->space));
+      }
 
    case JSMN_OBJECT :
       j   = 0;
@@ -238,9 +449,16 @@ static struct process_result  *process_tokens( struct process_context *p,
 
       for( i = 0; i < t->size; i++)
       {
+         BOOL   savedStringValuesAsData;
+
          key_token  = &t[ 1 + j];
+
+         // object keys stay NSString, even when values are parsed as NSData
+         savedStringValuesAsData = p->stringValuesAsData;
+         p->stringValuesAsData   = NO;
          // a possibly previous result will be invalid now as space is reused
          result = process_tokens( p, key_token, count - j);
+         p->stringValuesAsData   = savedStringValuesAsData;
          if( ! result)
          {
             [obj autorelease];
@@ -316,6 +534,10 @@ static struct process_result  *process_tokens( struct process_context *p,
 
    jsmn_init( _parser);
 
+   _count      = 0;
+   _parses     = 0;
+   _bytes      = NULL;
+   _length     = 0;
    _tokcount   = 512;
    _tok        = mulle_allocator_realloc( MulleObjCInstanceGetAllocator( self),
                                           _tok,
@@ -338,6 +560,9 @@ static struct process_result  *process_tokens( struct process_context *p,
    struct process_result    *result;
    struct process_context   ctxt;
    NSError                  *error;
+
+   // ranges of a previous parse are invalid from now on
+   _count = 0;
 
   /* Allocate some tokens as a start */
 again:
@@ -364,6 +589,7 @@ again:
    ctxt.sentinel = &((char *) bytes)[ length];
    ctxt.null     = [NSNull null];
    ctxt.problem  = 0;
+   ctxt.stringValuesAsData = _stringValuesAsData;
    if( _trueFalseAsStrings)
    {
       ctxt.yes  = @"true";
@@ -393,13 +619,18 @@ again:
                             bytes:bytes
                            length:length
                             range:NSMakeRange( ctxt.problem->start,
-                                               ctxt.problem->start- ctxt.problem->end)];
+                                               ctxt.problem->end - ctxt.problem->start)];
       [NSError mulleSetError:error];
       return( nil);
    }
 
    NSParameterAssert( result->obj);
    _object = result->obj;
+
+   _count     = (NSUInteger) rval;
+   _parses   += 1;
+   _bytes     = bytes;
+   _length    = length;
 
    return( _object);
 }
@@ -410,6 +641,69 @@ again:
 {
    return( [self parseBytes:[data bytes]
                      length:[data length]]);
+}
+
+
+- (BOOL) getKeyRange:(NSRange *) keyRange
+          valueRange:(NSRange *) valueRange
+      forTopLevelKey:(NSString *) key
+{
+   NSData       *data;
+   jsmntok_t    *tokens;
+   char         *keyBytes;
+   NSUInteger    keyLength;
+   NSUInteger    i;
+   jsmntok_t    *token;
+   jsmntok_t    *value;
+
+   // the ranges refer to the bytes of a single, complete parse
+   if( ! key || _parses != 1 || _count < 2 || ! _bytes)
+      return( NO);
+
+   tokens = _tok;
+   if( tokens[ 0].type != JSMN_OBJECT)
+      return( NO);
+
+   data      = [key dataUsingEncoding:NSUTF8StringEncoding];
+   keyBytes  = (char *) [data bytes];
+   keyLength = [data length];
+   if( ! keyBytes)
+      return( NO);
+
+   // walk backwards, so a duplicate key resolves the same way -object does
+   for( i = _count - 1; i > 0; i--)
+   {
+      token = &tokens[ i];
+      if( token->type != JSMN_STRING)
+         continue;
+      if( token->parent != 0)
+         continue;
+      if( token->start < 1 || (NSUInteger) token->end >= _length)
+         continue;
+      if( i + 1 >= _count)
+         continue;
+      if( ! tokenStringEquals( _bytes, token, keyBytes, keyLength))
+         continue;
+
+      // jsmn spans string contents without the quotes, widen to whole tokens
+      value = &tokens[ i + 1];
+      if( keyRange)
+         *keyRange = NSMakeRange( (NSUInteger) token->start - 1,
+                                  (NSUInteger) (token->end - token->start) + 2);
+
+      if( valueRange)
+      {
+         if( value->type == JSMN_STRING)
+            *valueRange = NSMakeRange( (NSUInteger) value->start - 1,
+                                       (NSUInteger) (value->end - value->start) + 2);
+         else
+            *valueRange = NSMakeRange( (NSUInteger) value->start,
+                                       (NSUInteger) (value->end - value->start));
+      }
+      return( YES);
+   }
+
+   return( NO);
 }
 
 

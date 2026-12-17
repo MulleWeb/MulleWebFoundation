@@ -45,13 +45,25 @@
    void      *_parser;
    void      *_tok;
    size_t    _tokcount;
+   // tokens in use and the bytes they were parsed from (not retained)
+   NSUInteger _count;
+   NSUInteger _parses;
+   void      *_bytes;
+   NSUInteger _length;
    int       _error;
    // space _parser will be saved in (if it fits)
    void     *_space[ 4];
 }
 
 @property( getter=isIncomplete) BOOL  incomplete;
+
+// When set, JSON true/false are not converted to NSNumber values
 @property BOOL  trueFalseAsStrings;
+
+// When set, JSON string values are unescaped into NSData instead of NSString;
+// object keys remain NSString. NSData is length aware, so this mode can carry
+// embedded NUL bytes (from "\u0000") that an NSString can not represent.
+@property BOOL  stringValuesAsData;
 
 // userInfo and object properties will be cleared on -reset
 @property( retain) id   userInfo;
@@ -64,6 +76,12 @@
 // not be parsed again.
 // Otherwise you get the parsed object back. It will also be available
 // via -object until the next parseData completes.
+//
+// String keys and values are unescaped per JSON rules (\" \\ \/ \b \f \n \r
+// \t \uXXXX, with surrogate pairs combined into one code point). In normal
+// mode \u0000 is rejected, as NSString terminates at NUL internally and would
+// silently truncate the rest of the string. Set stringValuesAsData to parse
+// values as NSData instead.
 
 - (id) parseData:(NSData *) data;
 
@@ -77,6 +95,21 @@
            length:(NSUInteger) length;
 
 - (void) reset;
+
+//
+// After a successful -parseBytes:length: of a complete document, locate a key
+// in the top level object and report the byte ranges of the key and its value.
+// Ranges refer to the bytes of that parse and include the surrounding quotes
+// for strings, so a caller can replace a value by pasting over the range.
+// If the key occurs multiple times (JSON allows that), the last one wins, which
+// matches what -object contains.
+// Returns NO if the document is not a top level object, the key is absent, or
+// the parser saw more than one parse call (then the ranges would not refer to
+// the bytes the caller holds).
+//
+- (BOOL) getKeyRange:(NSRange *) keyRange
+          valueRange:(NSRange *) valueRange
+      forTopLevelKey:(NSString *) key;
 
 // internal error report generator
 - (NSError *) errorWithName:(NSString *) name
